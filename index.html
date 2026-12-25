@@ -1808,4 +1808,33 @@ for(const entry of styles){/* original rules retained for native landscape */}
 layout();window.addEventListener('resize',layout);window.addEventListener('orientationchange',()=>setTimeout(layout,100));document.addEventListener('fullscreenchange',layout);
 let attempted=false;document.addEventListener('pointerdown',()=>{if(attempted||!matchMedia('(pointer:coarse)').matches)return;attempted=true;enterGameScreen();},{capture:true});
 })();
+</script><style id="travelTransitionCSS">
+#travelTransition{position:absolute;inset:0;z-index:2147483646;background:#18251f;color:#f4f0df;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.5%,12px);font-family:inherit;text-align:center;overflow:hidden;touch-action:none}
+#travelTransition.jp{background:#202b24;color:#f3dfac}#travelTransition .travelBrand{font-size:11px;letter-spacing:.22em;opacity:.65}#travelTransition img{height:34%;max-width:35%;object-fit:contain;filter:drop-shadow(1px 0 white) drop-shadow(-1px 0 white) drop-shadow(0 1px white) drop-shadow(0 -1px white);animation:travelBounce .42s ease-in-out infinite alternate}#travelTransition.quiet img{animation-duration:.85s}#travelTransition .travelText{font-size:clamp(16px,4vh,25px);font-weight:700}#travelTransition .travelTrack{width:22%;height:3px;background:#ffffff22;border-radius:5px;overflow:hidden}#travelTransition .travelTrack span{display:block;height:100%;background:#c6d7b9;animation:travelProgress var(--travel-duration) linear forwards}#travelTransition .travelTmi{position:absolute;bottom:5%;left:8%;right:8%;font-size:clamp(10px,2.8vh,15px);line-height:1.4;word-break:keep-all}#travelTransition .travelTmi small{display:block;letter-spacing:.16em;opacity:.65;margin-bottom:4px}@keyframes travelBounce{to{transform:translateY(-7px)}}@keyframes travelProgress{from{width:0}to{width:100%}}
+body.virtualLandscape #travelTransition .travelText{font-size:clamp(16px,calc(var(--game-h)*.04),25px)}body.virtualLandscape #travelTransition .travelTmi{font-size:clamp(10px,calc(var(--game-h)*.028),15px)}
+</style><script>
+(()=>{
+const labels={93:'장보기',98:'선물 고르기',94:'조리 준비',95:'요리하기',96:'상차리기',97:'접시에 담기',100:'찾아보기',101:'짐 싸기',102:'둘러보기'};
+const types={clean:'청소하기',pin:'문 열기',cook:'요리하기',clue:'살펴보기',hub:'둘러보기',pong:'경기 시작'};
+const trips=[
+ [a=>a.bg===14,'장보러 가는 중','SD02',1200],
+ [a=>a.bg===16,'이쁜이 집으로 가는 중','SD01',1200],
+ [a=>a.text.includes('집으로 돌아온 그는'),'집으로 돌아가는 중','SD06',1200],
+ [a=>a.text.includes('나무꾼의 집에도 인기척'),'나무꾼을 찾는 중','SD10',1200],
+ [a=>a.bg===56,'일본으로 향하는 중','SD07',2000],
+ [a=>a.ch.startsWith('10 /')&&a.bg===11,'한국으로 돌아가는 중','SD07',2000]
+];
+const targets=new Map(trips.map(t=>[S.findIndex(t[0]),t]).filter(([n])=>n>=0));
+const tips=['사슴의 키는 185cm입니다. 뿔은 제외합니다.','나무꾼은 본인의 의사로 환경미화부에 소속되어 있습니다.','사냥꾼은 사옥의 보안을 담당합니다.','보스가 컴퓨터를 사용하는 모습을 본 사람은 없습니다.','산신령은 약 3천 년을 살았습니다.','사슴의 생일은 12월 22일입니다.','사옥 4층은 일반 사원의 출입이 제한됩니다.','범이 주방을 사용하면 식재료 재고를 확인해야 합니다.'];
+const jpTips=['누시노야도는 일반 손님도 이용할 수 있는 료칸입니다.','누시노야도의 지배인과 주인은 동일 인물이 아닙니다.'];
+let used=new Set(),shown=new Set(),lastIndex=-1,token=0;
+function tip(jp){const pool=[...tips,...(jp?jpTips:[])].filter(t=>!used.has(t));const t=pool[Math.floor(Math.random()*pool.length)]||tips[0];used.add(t);return t}
+function warm(k){const u=url(k);if(u){const im=new Image();im.src=u;}}
+const oldStart=start;start=function(resume){token++;document.getElementById('travelTransition')?.remove();used.clear();shown.clear();lastIndex=-1;return oldStart.apply(this,arguments)};
+const oldRender=render;render=function(){const prev=lastIndex;lastIndex=i;const result=oldRender.apply(this,arguments);const a=S[i];if(a?.game)$('next').textContent=(labels[a.game.sheet]||types[a.game.type]||'시작하기')+' ›';
+for(let j=i+1;j<=i+3;j++){const t=targets.get(j);if(t&&url(t[2]))prepareSprite(url(t[2])).catch(()=>{});}
+const t=targets.get(i);if(!t||shown.has(i)||prev!==i-1||prev<0)return result;shown.add(i);const id=++token;const index=i;clearTimeout(autoTimer);busy=true;
+const el=document.createElement('div');el.id='travelTransition';el.className=(t[1].includes('한국으로')?'jp ':'')+(t[2]==='SD06'?'quiet':'');el.style.setProperty('--travel-duration',t[3]+'ms');el.innerHTML='<div class="travelBrand">SAJANG COMPANY</div><img alt="" hidden><div class="travelText"></div><div class="travelTrack"><span></span></div><div class="travelTmi"><small>COMPANY TMI</small><span></span></div>';document.body.append(el);el.querySelector('.travelTmi span').textContent=tip(t[1].includes('한국으로'));const line=el.querySelector('.travelText');let dots=1;line.textContent=t[1]+'.';const timer=setInterval(()=>{dots=dots%3+1;line.textContent=t[1]+'.'.repeat(dots)},260);const im=el.querySelector('img');if(url(t[2]))prepareSprite(url(t[2])).then(src=>{if(el.isConnected){im.src=src;im.hidden=false}}).catch(()=>{});for(let j=i;j<Math.min(i+4,S.length);j++)warm(S[j].cg||S[j].bg);
+setTimeout(()=>{clearInterval(timer);el.remove();if(id===token&&i===index){busy=false;if(autoMode)scheduleAuto()}},t[3]);return result};
+})();
 </script></html>
