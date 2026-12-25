@@ -40,7 +40,7 @@ const root='https://api.github.com/repos/SajangCompany/christmas2026/git/trees/m
 function clearWhite(ctx,w,h){let im=ctx.getImageData(0,0,w,h),d=im.data,vis=new Uint8Array(w*h),q=new Int32Array(w*h),a=0,b=0;function add(p){if(vis[p])return;vis[p]=1;let k=p*4;if(Math.min(d[k],d[k+1],d[k+2])>235){q[b++]=p;d[k+3]=0}}for(let x=0;x<w;x++){add(x);add((h-1)*w+x)}for(let y=0;y<h;y++){add(y*w);add(y*w+w-1)}while(a<b){let p=q[a++],x=p%w;if(x)add(p-1);if(x<w-1)add(p+1);if(p>=w)add(p-w);if(p<w*(h-1))add(p+w)}ctx.putImageData(im,0,0)}function clearHoles(ctx,w,h){const im=ctx.getImageData(0,0,w,h),d=im.data,seen=new Uint8Array(w*h),q=new Int32Array(w*h);for(let p=0;p<w*h;p++){if(seen[p]||!white(p))continue;let a=0,b=0,minX=w,maxX=0,minY=h,maxY=0;seen[p]=1;q[b++]=p;while(a<b){let k=q[a++],x=k%w,y=k/w|0;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);for(const n of [x?k-1:-1,x<w-1?k+1:-1,y?k-w:-1,y<h-1?k+w:-1])if(n>=0&&!seen[n]&&white(n)){seen[n]=1;q[b++]=n}}let bw=maxX-minX+1,bh=maxY-minY+1; if(b>Math.max(12,w*h*.000035)&&b<w*h*.09&&b/(bw*bh)>.23&&(minX>w*.58||maxX<w*.42||minY>h*.55)){for(let j=0;j<b;j++)d[q[j]*4+3]=0}}ctx.putImageData(im,0,0);function white(p){let k=p*4;return d[k+3]>0&&Math.min(d[k],d[k+1],d[k+2])>=248&&Math.max(d[k],d[k+1],d[k+2])-Math.min(d[k],d[k+1],d[k+2])<=5}}function japanSecret(src){try{return /^(?:10[5-9]|110)(?:[. _-]|$)|^SD(?:2[4-9]|3[01])(?:[. _-]|$)/i.test(decodeURIComponent(src.split('/').pop()))}catch{return false}}function shadeJapan(ctx,w,h,src){if(!japanSecret(src))return;ctx.save();ctx.globalCompositeOperation='source-atop';let g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#08090b');g.addColorStop(.60,'#08090b');g.addColorStop(.68,'rgba(8,9,11,.97)');g.addColorStop(.86,'rgba(8,9,11,.35)');g.addColorStop(1,'rgba(8,9,11,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore()}
 const cache={};const spriteJobs=new Map();let spriteEpoch=0;function prepareSprite(src){if(cache[src])return Promise.resolve(cache[src]);if(!spriteJobs.has(src))spriteJobs.set(src,(async()=>{let im=await load(src),c=document.createElement('canvas');c.width=Math.min(im.width,900);c.height=Math.round(im.height*c.width/im.width);let x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);clearWhite(x,c.width,c.height);clearHoles(x,c.width,c.height);shadeJapan(x,c.width,c.height,src);let result=c.toDataURL();let decoded=new Image();decoded.src=result;await decoded.decode().catch(()=>{});return cache[src]=result})().finally(()=>spriteJobs.delete(src)));return spriteJobs.get(src)}async function cutSprite(src,at){let epoch=++spriteEpoch,el=$('sprite');try{let result=await prepareSprite(src);if(i===at&&epoch===spriteEpoch&&!el.hidden&&title.hidden){el.src=result;el.style.visibility='visible'}}catch{if(i===at&&epoch===spriteEpoch)el.style.visibility='hidden'}}function load(src){return new Promise((ok,no)=>{let im=new Image;im.crossOrigin='anonymous';im.onload=()=>ok(im);im.onerror=no;im.src=src})}const sheetCache={};
 async function tiles(g){try{let key=g.sheet+':'+g.cols+':'+g.rows;if(!sheetCache[key])sheetCache[key]=(async()=>{let im=await load(url(g.sheet)),out=[];for(let k=0;k<g.cols*g.rows;k++){let w=im.width/g.cols,h=im.height/g.rows,c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);let x=c.getContext('2d');x.drawImage(im,(k%g.cols)*w,Math.floor(k/g.cols)*h,w,h,0,0,c.width,c.height);clearWhite(x,c.width,c.height);let a=x.getImageData(0,0,c.width,c.height),d=a.data,W=c.width,H=c.height,seen=new Uint8Array(W*H),parts=[];for(let p=0;p<W*H;p++){if(seen[p]||d[p*4+3]<20)continue;let q=[p];seen[p]=1;let minX=W,minY=H,maxX=0,maxY=0;for(let j=0;j<q.length;j++){let z=q[j],xx=z%W,yy=Math.floor(z/W);minX=Math.min(minX,xx);maxX=Math.max(maxX,xx);minY=Math.min(minY,yy);maxY=Math.max(maxY,yy);for(let n of [xx?z-1:-1,xx<W-1?z+1:-1,z-W,z+W])if(n>=0&&n<W*H&&!seen[n]&&d[n*4+3]>=20){seen[n]=1;q.push(n)}}parts.push({q,minX,minY,maxX,maxY})}parts.sort((a,b)=>b.q.length-a.q.length);let main=parts[0];if(main){let keep=parts.filter(t=>t===main||(t.q.length>main.q.length*.035&&t.minX>2&&t.minY>2&&t.maxX<W-3&&t.maxY<H-3&&Math.max(0,main.minX-t.maxX,t.minX-main.maxX,main.minY-t.maxY,t.minY-main.maxY)<Math.min(W,H)*.09));let mask=new Uint8Array(W*H);for(let t of keep)for(let z of t.q)mask[z]=1;for(let z=0;z<W*H;z++)if(!mask[z])d[z*4+3]=0;x.putImageData(a,0,0);let l=Math.min(...keep.map(t=>t.minX)),r=Math.max(...keep.map(t=>t.maxX)),u=Math.min(...keep.map(t=>t.minY)),b=Math.max(...keep.map(t=>t.maxY));let o=document.createElement('canvas');o.width=o.height=192;let scale=168/Math.max(r-l+1,b-u+1),dw=(r-l+1)*scale,dh=(b-u+1)*scale;o.getContext('2d').drawImage(c,l,u,r-l+1,b-u+1,(192-dw)/2,(192-dh)/2,dw,dh);out.push(o)}else out.push(c)}return out})();let out=await sheetCache[key];out.forEach((src,k)=>{let c=$('tile'+k);if(c){c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0)}})}catch(e){console.warn('sheet',g.sheet,e)}}
-function play(g){busy=true;if(g.type==='hub'){let done=new Set;show(`<h2>${g.title}</h2><p>장소를 눌러 직접 조사하세요.</p><div class="hub" style="background-image:url('${url(g.bg)}')">${g.spots.map((a,k)=>`<button class="hot" id="hot${k}" style="left:${a[1]}%;top:${a[2]}%">${a[0]}</button>`).join('')}</div><p id="report">아직 조사하지 않았습니다.</p><button id="go" disabled>이동하기</button>`);g.spots.forEach((a,k)=>{$('hot'+k).onclick=()=>{done.add(k);$('hot'+k).classList.add('done');$('report').textContent=a[3];$('go').disabled=done.size!==g.spots.length}});$('go').onclick=()=>finish(done.size);return;}if(g.type==='pin'){let pin='';show('<h2>현관 도어락</h2><p>힌트: 사슴의 생일</p><h2 id="pin">□□□□</h2><div class="tiles" id="keys"></div><button onclick="keySearch()">예비 열쇠 찾기</button>');for(let k of [1,2,3,4,5,6,7,8,9,0,'지우기']){let b=document.createElement('button');b.textContent=k;b.onclick=()=>{pin=k==='지우기'?'':pin+k;$('pin').textContent=pin.padEnd(4,'□');if(pin.length===4){if(pin==='1222')finish(3);else{pin='';$('pin').textContent='다시 시도'}}};$('keys').append(b)}return}if(g.type==='clue'){let a=new Set;show('<h2>남겨진 식탁 조사</h2><div class="choices" id="clues"></div><p id="hint">세 가지 단서를 조사하세요.</p>');for(let [n,t] of [['접시','두 사람 몫의 접시가 놓여 있다.'],['카드','이쁜이, 메리 크리스마스.'],['음식','몇 번이나 다시 데운 흔적이 있다.']]){let b=document.createElement('button');b.textContent=n;b.onclick=()=>{a.add(n);b.classList.add('chosen');$('hint').textContent=t;if(a.size===3){let z=document.createElement('button');z.textContent='조사 완료';z.onclick=()=>finish(3);$('hint').append(z)}};$('clues').append(b)}return}if(g.type==='pong'){let hit=0,round=0;show('<h2>탁구 대결</h2><p>공이 중앙의 금색 구간에 들어올 때 받아치세요.</p><div style="height:50px;background:#25483d;position:relative"><div style="position:absolute;left:40%;width:20%;height:100%;background:#bda25b"></div><div id="ball" style="position:absolute;top:15px;width:20px;height:20px;background:white;border-radius:50%"></div></div><p id="pongscore">0 / 5</p><button id="hit">받아치기</button>');let start=performance.now(),pos=0;function tick(t){if(!$('ball'))return;pos=(Math.sin((t-start)/330)+1)*50;$('ball').style.left=`calc(${pos}% - 10px)`;requestAnimationFrame(tick)}requestAnimationFrame(tick);$('hit').onclick=()=>{round++;if(pos>=40&&pos<=60)hit++;$('pongscore').textContent=hit+' / '+round;if(round===5)finish(hit)};return}if(g.type==='cook'){let step=0;show('<h2>스테이크 굽기</h2><p>타이밍에 맞춰 고기를 뒤집으세요.</p><div class="tiles">'+Array.from({length:4},(_,k)=>`<canvas id="tile${k}" style="width:100%"></canvas>`).join('')+'</div><progress id="heat" max="100" value="0"></progress><p id="cooktext">첫 번째 면</p><button id="flip">뒤집기</button>');tiles(g);let t=performance.now(),v=0,points=0;function tick(now){if(!$('heat'))return;v=((now-t)/25)%100;$('heat').value=v;requestAnimationFrame(tick)}requestAnimationFrame(tick);$('flip').onclick=()=>{if(v>=45&&v<=75)points++;step++;t=performance.now();if(step===2)finish(points);else $('cooktext').textContent='두 번째 면'};return}pick(g)}function pick(g){if(g.sheet===93)return market(g);let selected=[];let label=g.sheet===93?'장바구니':g.sheet===101?'캐리어':g.sheet===96||g.sheet===97?'식탁':'선택한 물건';show(`<h2>${g.title}</h2><p>${g.desc} 아이템을 누르거나 아래 칸으로 끌어 놓으세요.</p><div class="tiles">${Array.from({length:g.cols*g.rows},(_,k)=>`<button class="tile" draggable="true" id="item${k}"><canvas id="tile${k}"></canvas><small>${k+1}</small></button>`).join('')}</div><p>${label} · <span id="count">0 / ${g.count}</span></p><div class="board" id="board"></div><button id="done" disabled>완료</button>`);function update(){for(let k=0;k<g.cols*g.rows;k++)$('item'+k).classList.toggle('chosen',selected.includes(k));$('board').replaceChildren();for(let k=0;k<g.count;k++){let b=document.createElement('button');b.className='slot';let n=selected[k];if(n!==undefined){let src=$('tile'+n),c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);b.append(c);b.onclick=()=>{selected=selected.filter(x=>x!==n);update()}}else{b.textContent='＋';b.disabled=true}$('board').append(b)}$('count').textContent=selected.length+' / '+g.count;$('done').disabled=selected.length!==g.count}function add(k){if(!selected.includes(k)&&selected.length<g.count){selected.push(k);update()}}for(let k=0;k<g.cols*g.rows;k++){let b=$('item'+k);b.onclick=()=>{if(selected.includes(k)){selected=selected.filter(x=>x!==k);update()}else add(k)};b.ondragstart=e=>e.dataTransfer.setData('text/plain',String(k))}$('board').ondragover=e=>e.preventDefault();$('board').ondrop=e=>{e.preventDefault();let k=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(k)&&k>=0&&k<g.cols*g.rows)add(k)};$('done').onclick=()=>finish(g.count);update();tiles(g).then(()=>{if($('board'))update()})}function market(g){const labels=['소고기','삼겹살','닭고기','달걀','생선','두부','배추','버섯','대파','마늘','생강','고추','쌀','김','사과','김치'],prices=[18000,11000,9000,4000,12000,2500,3500,4500,2000,2500,3000,2000,6000,3000,4000,5000],required=[0,7,9,12,14];let basket=[],budget=36000;show(`<h2>마트 · 저녁 장보기</h2><p>스테이크와 버섯구이, 마늘밥, 후식 사과를 준비하자.</p><div class="marketHud"><b id="cash"></b><span id="mission"></span></div><div class="marketShelf">${labels.map((n,k)=>`<button class="marketItem" id="item${k}" draggable="true"><canvas id="tile${k}"></canvas><b>${n}</b><small>${prices[k].toLocaleString()}원</small></button>`).join('')}</div><div id="cart" class="marketCart"><b>장바구니</b><div id="cartItems"></div></div><p id="feedback" aria-live="polite">상품을 터치하거나 장바구니로 끌어 담으세요.</p><button id="checkout">계산하기</button>`);let total=()=>basket.reduce((a,k)=>a+prices[k],0);function update(){ $('cash').textContent='남은 돈 '+(budget-total()).toLocaleString()+'원';$('mission').textContent='필요 재료 '+required.filter(k=>basket.includes(k)).length+'/5';$('cartItems').replaceChildren();basket.forEach(k=>{let b=document.createElement('button');b.textContent=labels[k]+' ×';b.onclick=()=>{basket=basket.filter(n=>n!==k);update()};$('cartItems').append(b)});labels.forEach((_,k)=>$('item'+k).classList.toggle('chosen',basket.includes(k)))}function add(k){if(basket.includes(k))return;if(total()+prices[k]>budget){$('feedback').textContent='예산 초과! 장바구니에서 물건을 빼세요.';return}basket.push(k);update()}labels.forEach((_,k)=>{let b=$('item'+k);b.onclick=()=>{if(basket.includes(k)){basket=basket.filter(n=>n!==k);update();$('feedback').textContent=labels[k]+' 선택 취소';}else add(k)};b.ondragstart=e=>e.dataTransfer.setData('text/plain',k)});$('cart').ondragover=e=>e.preventDefault();$('cart').ondrop=e=>{e.preventDefault();let k=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(k)&&k>=0&&k<16)add(k)};$('checkout').onclick=()=>{let missing=required.filter(k=>!basket.includes(k));if(missing.length){$('feedback').textContent='아직 필요한 재료: '+missing.map(k=>labels[k]).join(', ');return}finish(basket.length===5?5:3)};update();tiles(g)}
+function play(g){busy=true;if(g.type==='hub'){let done=new Set;show(`<h2>${g.title}</h2><p>장소를 눌러 직접 조사하세요.</p><div class="hub" style="background-image:url('${url(g.bg)}')">${g.spots.map((a,k)=>`<button class="hot" id="hot${k}" style="left:${a[1]}%;top:${a[2]}%">${a[0]}</button>`).join('')}</div><p id="report">아직 조사하지 않았습니다.</p><button id="go" disabled>이동하기</button>`);g.spots.forEach((a,k)=>{$('hot'+k).onclick=()=>{done.add(k);$('hot'+k).classList.add('done');$('report').textContent=a[3];$('go').disabled=done.size!==g.spots.length}});$('go').onclick=()=>finish(done.size);return;}if(g.type==='pin'){let pin='';show('<h2>현관 도어락</h2><p>힌트: 사슴의 생일</p><h2 id="pin">□□□□</h2><div class="tiles" id="keys"></div><button onclick="keySearch()">예비 열쇠 찾기</button>');for(let k of [1,2,3,4,5,6,7,8,9,0,'지우기']){let b=document.createElement('button');b.textContent=k;b.onclick=()=>{pin=k==='지우기'?'':pin+k;$('pin').textContent=pin.padEnd(4,'□');if(pin.length===4){if(pin==='1222')finish(3);else{pin='';$('pin').textContent='다시 시도'}}};$('keys').append(b)}return}if(g.type==='clue'){let a=new Set;show('<h2>남겨진 식탁 조사</h2><div class="choices" id="clues"></div><p id="hint">세 가지 단서를 조사하세요.</p>');for(let [n,t] of [['접시','두 사람 몫의 접시가 놓여 있다.\n둘 다 손댄 흔적이 없다. 기다리던 사람은, 같이 먹을 생각뿐이었던 모양이다.'],['카드','이쁜이, 메리 크리스마스.'],['음식','몇 번이나 다시 데운 흔적이 있다.\n일곱 시, 여덟 시, 아홉 시. 식을 때마다 다시 데웠을 것이다.']]){let b=document.createElement('button');b.textContent=n;b.onclick=()=>{a.add(n);b.classList.add('chosen');$('hint').textContent=t;if(a.size===3){let z=document.createElement('button');z.textContent='조사 완료';z.onclick=()=>finish(3);$('hint').append(z)}};$('clues').append(b)}return}if(g.type==='pong'){let hit=0,round=0;show('<h2>탁구 대결</h2><p>공이 중앙의 금색 구간에 들어올 때 받아치세요.</p><div style="height:50px;background:#25483d;position:relative"><div style="position:absolute;left:40%;width:20%;height:100%;background:#bda25b"></div><div id="ball" style="position:absolute;top:15px;width:20px;height:20px;background:white;border-radius:50%"></div></div><p id="pongscore">0 / 5</p><button id="hit">받아치기</button>');let start=performance.now(),pos=0;function tick(t){if(!$('ball'))return;pos=(Math.sin((t-start)/330)+1)*50;$('ball').style.left=`calc(${pos}% - 10px)`;requestAnimationFrame(tick)}requestAnimationFrame(tick);$('hit').onclick=()=>{round++;if(pos>=40&&pos<=60)hit++;$('pongscore').textContent=hit+' / '+round;if(round===5)finish(hit)};return}if(g.type==='cook'){let step=0;show('<h2>스테이크 굽기</h2><p>타이밍에 맞춰 고기를 뒤집으세요.</p><div class="tiles">'+Array.from({length:4},(_,k)=>`<canvas id="tile${k}" style="width:100%"></canvas>`).join('')+'</div><progress id="heat" max="100" value="0"></progress><p id="cooktext">첫 번째 면</p><button id="flip">뒤집기</button>');tiles(g);let t=performance.now(),v=0,points=0;function tick(now){if(!$('heat'))return;v=((now-t)/25)%100;$('heat').value=v;requestAnimationFrame(tick)}requestAnimationFrame(tick);$('flip').onclick=()=>{if(v>=45&&v<=75)points++;step++;t=performance.now();if(step===2)finish(points);else $('cooktext').textContent='두 번째 면'};return}pick(g)}function pick(g){if(g.sheet===93)return market(g);let selected=[];let label=g.sheet===93?'장바구니':g.sheet===101?'캐리어':g.sheet===96||g.sheet===97?'식탁':'선택한 물건';show(`<h2>${g.title}</h2><p>${g.desc} 아이템을 누르거나 아래 칸으로 끌어 놓으세요.</p><div class="tiles">${Array.from({length:g.cols*g.rows},(_,k)=>`<button class="tile" draggable="true" id="item${k}"><canvas id="tile${k}"></canvas><small>${k+1}</small></button>`).join('')}</div><p>${label} · <span id="count">0 / ${g.count}</span></p><div class="board" id="board"></div><button id="done" disabled>완료</button>`);function update(){for(let k=0;k<g.cols*g.rows;k++)$('item'+k).classList.toggle('chosen',selected.includes(k));$('board').replaceChildren();for(let k=0;k<g.count;k++){let b=document.createElement('button');b.className='slot';let n=selected[k];if(n!==undefined){let src=$('tile'+n),c=document.createElement('canvas');c.width=src.width;c.height=src.height;c.getContext('2d').drawImage(src,0,0);b.append(c);b.onclick=()=>{selected=selected.filter(x=>x!==n);update()}}else{b.textContent='＋';b.disabled=true}$('board').append(b)}$('count').textContent=selected.length+' / '+g.count;$('done').disabled=selected.length!==g.count}function add(k){if(!selected.includes(k)&&selected.length<g.count){selected.push(k);update()}}for(let k=0;k<g.cols*g.rows;k++){let b=$('item'+k);b.onclick=()=>{if(selected.includes(k)){selected=selected.filter(x=>x!==k);update()}else add(k)};b.ondragstart=e=>e.dataTransfer.setData('text/plain',String(k))}$('board').ondragover=e=>e.preventDefault();$('board').ondrop=e=>{e.preventDefault();let k=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(k)&&k>=0&&k<g.cols*g.rows)add(k)};$('done').onclick=()=>finish(g.count);update();tiles(g).then(()=>{if($('board'))update()})}function market(g){const labels=['소고기','삼겹살','닭고기','달걀','생선','두부','배추','버섯','대파','마늘','생강','고추','쌀','김','사과','김치'],prices=[18000,11000,9000,4000,12000,2500,3500,4500,2000,2500,3000,2000,6000,3000,4000,5000],required=[0,7,9,12,14];let basket=[],budget=36000;show(`<h2>마트 · 저녁 장보기</h2><p>스테이크와 버섯구이, 마늘밥, 후식 사과를 준비하자.</p><div class="marketHud"><b id="cash"></b><span id="mission"></span></div><div class="marketShelf">${labels.map((n,k)=>`<button class="marketItem" id="item${k}" draggable="true"><canvas id="tile${k}"></canvas><b>${n}</b><small>${prices[k].toLocaleString()}원</small></button>`).join('')}</div><div id="cart" class="marketCart"><b>장바구니</b><div id="cartItems"></div></div><p id="feedback" aria-live="polite">상품을 터치하거나 장바구니로 끌어 담으세요.</p><button id="checkout">계산하기</button>`);let total=()=>basket.reduce((a,k)=>a+prices[k],0);function update(){ $('cash').textContent='남은 돈 '+(budget-total()).toLocaleString()+'원';$('mission').textContent='필요 재료 '+required.filter(k=>basket.includes(k)).length+'/5';$('cartItems').replaceChildren();basket.forEach(k=>{let b=document.createElement('button');b.textContent=labels[k]+' ×';b.onclick=()=>{basket=basket.filter(n=>n!==k);update()};$('cartItems').append(b)});labels.forEach((_,k)=>$('item'+k).classList.toggle('chosen',basket.includes(k)))}function add(k){if(basket.includes(k))return;if(total()+prices[k]>budget){$('feedback').textContent='예산 초과! 장바구니에서 물건을 빼세요.';return}basket.push(k);update()}labels.forEach((_,k)=>{let b=$('item'+k);b.onclick=()=>{if(basket.includes(k)){basket=basket.filter(n=>n!==k);update();$('feedback').textContent=labels[k]+' 선택 취소';}else add(k)};b.ondragstart=e=>e.dataTransfer.setData('text/plain',k)});$('cart').ondragover=e=>e.preventDefault();$('cart').ondrop=e=>{e.preventDefault();let k=Number(e.dataTransfer.getData('text/plain'));if(Number.isInteger(k)&&k>=0&&k<16)add(k)};$('checkout').onclick=()=>{let missing=required.filter(k=>!basket.includes(k));if(missing.length){$('feedback').textContent='아직 필요한 재료: '+missing.map(k=>labels[k]).join(', ');return}finish(basket.length===5?5:3)};update();tiles(g)}
 let autoMode=false,autoTimer=0,typeTimer=0,typing=false,fullLine='',replyLog=JSON.parse(localStorage.getItem('xmasRepliesV3')||'{}');const decisions=[['흐음... 알겠어.',[['그래도 저녁은 챙겨 주자.','나무꾼','밥 한 끼 먹이는 게 뭐 어렵다고.'],['오늘은 그냥 내버려 둘까.','나무꾼','…아니, 장이나 보러 가자.']]],['메시지를 쓰다가 지웠다.',[['메시지를 보내지 않는다.','나무꾼','선약 있다는데 뭐.'],['밥 먹었는지 묻는다.','나무꾼','…답장은 나중에 보겠지.']]],['연락해 보겠습니다.',[['선남에게 먼저 묻는다.','선남','나도 몰라. 아까 표정 봐선 집에 갔겠지.'],['직접 전화한다.','사슴','연결되지 않는군요.']]],['…그렇습니까.',[['그때의 일을 더 묻는다.','월하노인','그 사내는 기다리는 데 익숙했단다.'],['지금 할 일을 생각한다.','사슴','우선 행방부터 확인하겠습니다.']]],['오빠 보고 싶어서 여기까지 왔어?', [['연락이 되지 않았습니다.','나무꾼','아, 휴대폰 무음이었어.'],['무단으로 사라지시면 곤란합니다.','나무꾼','휴가 냈다니까, 이쁜아.']]],['안 됩니다.',[['그대로 식사한다.','나무꾼','알았어, 알았어.'],['젓가락을 내려놓으라고 한다.','나무꾼','아이고, 무서워라.']]]];function renderReply(s){let r=$('reply'),d=decisions.find(a=>s.text.includes(a[0]));r.hidden=!d||!!replyLog[i];r.replaceChildren();$('next').hidden=!r.hidden;if(!r.hidden){d[1].forEach((v,k)=>{let b=document.createElement('button');b.textContent=v[0];b.onclick=()=>{replyLog[i]=v;localStorage.setItem('xmasRepliesV3',JSON.stringify(replyLog));r.hidden=true;$('next').hidden=false;$('name').textContent=v[1];animateLine(v[2]);if(autoMode)scheduleAuto()};r.append(b)})}}function paintBilingual(t){const el=$('line');if(!/[ぁ-ゖァ-ヺ]/.test(fullLine)||!fullLine.includes('\n')){el.textContent=t;return}const parts=t.split('\n'),a=document.createElement('span');a.className='jpOriginal';a.textContent=parts[0];el.replaceChildren(a);if(parts.length>1){const b=document.createElement('span');b.className='jpTranslation';b.textContent=parts.slice(1).join('\n');el.append(b)}}function animateLine(t){clearInterval(typeTimer);fullLine=t;let a=Array.from(t),n=0;typing=true;$('line').textContent='';typeTimer=setInterval(()=>{ paintBilingual(a.slice(0,++n).join(''));if(n>=a.length)finishTyping()},24)}function finishTyping(){clearInterval(typeTimer);typing=false;paintBilingual(fullLine)}function scheduleAuto(){clearTimeout(autoTimer);if(autoMode)autoTimer=setTimeout(()=>{if(autoMode&&$('overlay').hidden&&!S[i]?.game&&$('reply').hidden){finishTyping();advance()}},Math.max(2600,fullLine.length*45))}function toggleAuto(){autoMode=!autoMode;$('auto').textContent='자동 '+(autoMode?'ON':'OFF');clearTimeout(autoTimer);if(autoMode)scheduleAuto()}function toggleUI(){$('stage').classList.add('hideUI')} $('stage').addEventListener('click',e=>{if($('stage').classList.contains('hideUI')){$('stage').classList.remove('hideUI');e.stopPropagation()}},true);function historyView(){show('<h2>대화 기록</h2><div id="hist"></div><button onclick="closePanel()">돌아가기</button>');for(let j=Math.max(0,i-60);j<=i;j++){let p=document.createElement('p');p.textContent=(japanRoles[S[j].speaker]||S[j].speaker)+'  ·  '+S[j].text;$('hist').append(p);if(replyLog[j]){let q=document.createElement('p');q.textContent='선택: '+replyLog[j][0]+' / '+replyLog[j][2];$('hist').append(q)}}}function keySearch(){pick({title:'예비 열쇠 찾기',desc:'열쇠가 들어 있을 만한 곳을 조사하세요.',sheet:100,cols:3,rows:3,count:1})}document.addEventListener('keydown',e=>{if(e.code==='Space'&&$('overlay').hidden){e.preventDefault();advance()}});menu();
 const oldPlay=play;
 function gameScreen(title,sub,body){show(`<div class="arcade"><div class="arcHead"><small>INTERLUDE / PLAY</small><h2>${title}</h2><p>${sub}</p></div>${body}<p id="arcMsg" aria-live="polite"></p></div>`)}
@@ -55,7 +55,7 @@ play=function(g){busy=true;if(g.type==='pin')return doorGame();if(g.type==='cook
 const priorShow=show,priorClose=closePanel,priorPlayDesign=play;
 show=function(html){$('overlay').classList.remove('exploring');priorShow(html)};
 closePanel=function(){$('overlay').classList.remove('exploring');priorClose()};
-play=function(g){if(g.type!=='hub'&&g.type!=='clue')return priorPlayDesign(g);busy=true;let spots=g.spots||[['접시',30,64,'두 사람 몫의 접시가 놓여 있다.'],['카드',62,55,'이쁜이, 메리 크리스마스.'],['음식',48,43,'몇 번이나 다시 데운 흔적이 있다.']];let done=new Set;let img=url(g.bg||S[i].bg)||url(S[i].cg||S[i].bg);show(`<div class="exploreScene" style="background-image:url('${img}')"><div class="exploreHeader"><small>FIELD NOTES</small><h2>${g.title}</h2><span class="counter" id="exploreCount">0 / ${spots.length} 발견</span></div>${spots.map((a,k)=>`<button class="hot" id="hot${k}" style="left:${a[1]}%;top:${a[2]}%">${a[0]}</button>`).join('')}<div class="exploreFoot"><p id="report">주변을 살펴보자.</p><button id="go" disabled>계속 →</button></div></div>`);$('overlay').classList.add('exploring');spots.forEach((a,k)=>$('hot'+k).onclick=()=>{done.add(k);$('hot'+k).classList.add('done');$('report').textContent=a[3];$('exploreCount').textContent=done.size+' / '+spots.length+' 발견';$('go').disabled=done.size!==spots.length});$('go').onclick=()=>finish(done.size)};
+play=function(g){if(g.type!=='hub'&&g.type!=='clue')return priorPlayDesign(g);busy=true;let spots=g.spots||[['접시',30,64,'두 사람 몫의 접시가 놓여 있다.\n둘 다 손댄 흔적이 없다. 기다리던 사람은, 같이 먹을 생각뿐이었던 모양이다.'],['카드',62,55,'이쁜이, 메리 크리스마스.'],['음식',48,43,'몇 번이나 다시 데운 흔적이 있다.\n일곱 시, 여덟 시, 아홉 시. 식을 때마다 다시 데웠을 것이다.']];let done=new Set;let img=url(g.bg||S[i].bg)||url(S[i].cg||S[i].bg);show(`<div class="exploreScene" style="background-image:url('${img}')"><div class="exploreHeader"><small>FIELD NOTES</small><h2>${g.title}</h2><span class="counter" id="exploreCount">0 / ${spots.length} 발견</span></div>${spots.map((a,k)=>`<button class="hot" id="hot${k}" style="left:${a[1]}%;top:${a[2]}%">${a[0]}</button>`).join('')}<div class="exploreFoot"><p id="report">주변을 살펴보자.</p><button id="go" disabled>계속 →</button></div></div>`);$('overlay').classList.add('exploring');spots.forEach((a,k)=>$('hot'+k).onclick=()=>{done.add(k);$('hot'+k).classList.add('done');$('report').textContent=a[3];$('exploreCount').textContent=done.size+' / '+spots.length+' 발견';$('go').disabled=done.size!==spots.length});$('go').onclick=()=>finish(done.size)};
 
 const originalRender=render;let artToken=0;function fitArt(){let token=++artToken,stage=$('stage'),src=url(S[i]?.cg||S[i]?.bg);stage.style.backgroundSize='contain';if(!src)return;let img=new Image();img.onload=()=>{if(token!==artToken)return;let r=stage.getBoundingClientRect(),scale=Math.min(1,r.width/img.naturalWidth,r.height/img.naturalHeight);stage.style.backgroundSize=`${Math.round(img.naturalWidth*scale)}px ${Math.round(img.naturalHeight*scale)}px`;};img.src=src;}render=function(){originalRender();fitArt()};window.addEventListener('resize',fitArt);
 
@@ -720,6 +720,178 @@ try {
     return result;
   };
 } catch(e){ if (window.console) console.warn('patch v7:', e); }
+})();
+</script>
+
+<!-- ===== Patch v8: landscape fit, CDN preload, countdown, explore flavor ===== -->
+<style>
+/* 가로 화면: 스테이지를 화면에 꽉 채운다 */
+@media (orientation:landscape){
+  #stage{width:100vw!important;height:100dvh!important;max-width:none!important;aspect-ratio:auto!important;
+    background-size:cover!important;background-position:center!important}
+  #overlay.miniMode #panel{width:100%!important}
+  .exploreScene,.searchScene{background-size:cover!important;background-position:center!important}
+  #dialog{width:min(82%,960px)}
+}
+/* 카운트다운: 가이드 화면에서도 크게 */
+.miniGuide.counting{display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:60dvh;text-align:center}
+.miniGuide .countdown,.miniIntro .countdown{font-size:clamp(84px,22dvh,160px);font-weight:900;
+  line-height:1.05;color:#a74548;text-align:center;font-family:Montserrat,'Noto Sans KR',sans-serif}
+.miniGuide.counting small{letter-spacing:.34em;font-weight:800;color:#365b51}
+.countQuote{margin-top:14px;font-size:clamp(15px,2.6dvh,19px);font-weight:700;color:#40352c;text-align:center}
+@keyframes countPop{0%{transform:scale(1.45);opacity:0}55%{transform:scale(.96);opacity:1}100%{transform:scale(1)}}
+/* 탐색 보고 문구: 여러 줄 + 크게 */
+.exploreFoot #report{white-space:pre-line;line-height:1.65;font-size:clamp(14px,2.4dvh,17px)}
+#hint{white-space:pre-line;line-height:1.7}
+.exploreHeader h2{font-size:clamp(20px,4dvh,30px)}
+</style>
+<script>
+(function(){
+'use strict';
+
+/* --- 이미지 CDN 전환 + 선로딩 --- */
+try {
+  var rawBase = base;
+  var urlBeforeCdn = url;
+  url = function(n){
+    if (!files[n]) return '';
+    return 'https://cdn.jsdelivr.net/gh/SajangCompany/christmas2026@main/' +
+      files[n].split('/').map(encodeURIComponent).join('/');
+  };
+  /* CDN 실패 시 원본 주소로 한 번만 교체 */
+  document.addEventListener('error', function(e){
+    var t = e.target;
+    if (t && t.tagName === 'IMG' && t.src && t.src.indexOf('cdn.jsdelivr.net') >= 0 && !t.dataset.rawFallback) {
+      t.dataset.rawFallback = '1';
+      t.src = t.src.replace('https://cdn.jsdelivr.net/gh/SajangCompany/christmas2026@main/', rawBase);
+    }
+  }, true);
+
+  var preloaded = {};
+  var renderBeforePreload = render;
+  render = function(){
+    var result = renderBeforePreload.apply(this, arguments);
+    try {
+      for (var n = i + 1; n < Math.min(i + 7, S.length); n++) {
+        var a = S[n];
+        var key = a && (a.cg || a.bg);
+        if (key && url(key) && !preloaded[key]) {
+          preloaded[key] = 1;
+          var im = new Image();
+          im.src = url(key);
+        }
+        if (a && a.game && a.game.bg && url(a.game.bg) && !preloaded['g' + a.game.bg]) {
+          preloaded['g' + a.game.bg] = 1;
+          var gim = new Image();
+          gim.src = url(a.game.bg);
+        }
+      }
+    } catch(e){}
+    return result;
+  };
+} catch(e){ if (window.console) console.warn('patch v8 cdn:', e); }
+
+/* --- 탐색 지점 문구 보강 --- */
+try {
+  var flavor = {
+    '4층 사무실': '사슴의 사무실. 문틈으로 불빛이 샌다.\n나무꾼: 이쁜이, 오늘 일정은… 아니, 데이트 신청부터지.',
+    '안내 데스크': '크리스마스 장식이 반짝인다. 오너먼트 하나가 거꾸로 달려 있다.\n나무꾼: 이건 범이 형 작품이네.',
+    '출입구': '눈이 쌓인 출입구. 발자국이 하나둘 찍혀 있다.\n나무꾼: 오늘은 다들 일찍 퇴근하겠지.',
+    '현관': '신발이 없다. 평소보다 가지런하게 비어 있다.\n선남: 야, 신발까지 정리하고 튀었어.',
+    '거실': '집 안은 조용하다. 컵 하나만 씻어 엎어 뒀다.\n사냥꾼: …혼자 마셨군.',
+    '가방을 두던 곳': '여행 가방이 사라졌다. 옷장 문이 반쯤 열려 있다.\n선남: 일본이네. 진짜 일본이야.',
+    '안내 표지': '료칸 방향을 가리키는 표지. 일본어 아래 작게 한국어가 적혀 있다.\n“본사 직원분들, 환영합니다.”',
+    '상점 거리': '기념품 가게가 보인다. 안에서 타누키의 웃음소리가 새어 나온다.\n나무꾼: 이쁜이 줄 거, 뭐가 좋으려나.',
+    '료칸 입구': '예약한 숙소. 문 앞 등불이 눈 위로 번진다.\n나무꾼: 예약 두 명. 한 명은… 아마 올걸.',
+    '객실': '유카타가 가지런히 놓여 있다. 창밖으로 눈이 내린다.\n사슴: …조용하군요.',
+    '온천 안내': '온천 이용 시간과 주의 사항이 적혀 있다.\n“탕 안에서 수건을 물에 담그지 마십시오.” 설녀의 목소리가 들리는 듯하다.',
+    '오락실': '탁구대가 비어 있다. 라켓 두 개가 나란히 놓여 있다.\n선남: 야, 한 판. 진 놈이 음료수 사기.'
+  };
+  S.forEach(function(a){
+    if (a && a.game && a.game.spots) {
+      a.game.spots.forEach(function(spot){
+        if (flavor[spot[0]]) spot[3] = flavor[spot[0]];
+      });
+    }
+  });
+} catch(e){ if (window.console) console.warn('patch v8 flavor:', e); }
+
+})();
+</script>
+
+<!-- ===== Patch v9: Enstars-style title (TAP TO START pill + corner utilities) ===== -->
+<style>
+/* TAP TO START 알약 버튼 */
+#titleScreen #launchGate{
+  position:fixed;bottom:10.5%;left:50%;transform:translateX(-50%);z-index:3;
+  margin:0!important;padding:15px 58px;border:2px solid #e9c98e;border-radius:999px;
+  background:linear-gradient(180deg,#fffaf0,#f6dfae);color:#8e333d;
+  font:800 clamp(16px,2.6vw,22px) Montserrat,'Noto Sans KR',sans-serif;
+  letter-spacing:.2em;text-indent:.2em;cursor:pointer;white-space:nowrap;
+  box-shadow:0 6px 24px #0007,inset 0 1px 0 #fff,inset 0 -3px 0 #d8b978;
+  overflow:hidden;animation:tapPulse 2.2s ease-in-out infinite;text-shadow:none}
+#titleScreen #launchGate:before{content:'✦';margin-right:12px;color:#c25454;font-size:.8em;vertical-align:2px}
+#titleScreen #launchGate:after{content:'✦';margin-left:12px;color:#c25454;font-size:.8em;vertical-align:2px}
+#titleScreen #launchGate:disabled{opacity:.55;animation:none;filter:saturate(.4)}
+#titleScreen #launchGate:active{transform:translateX(-50%) scale(.97)}
+@keyframes tapPulse{0%,100%{box-shadow:0 6px 24px #0007,0 0 0 0 #e9c98e66,inset 0 1px 0 #fff,inset 0 -3px 0 #d8b978}
+  50%{box-shadow:0 6px 24px #0007,0 0 0 10px #e9c98e00,inset 0 1px 0 #fff,inset 0 -3px 0 #d8b978}}
+/* 모서리 유틸 버튼 (앙스타의 데이터연계/서포트메뉴 자리) */
+.titleCorners{position:absolute;left:0;right:0;bottom:18px;z-index:3;display:flex;
+  justify-content:space-between;padding:0 20px;pointer-events:none}
+.titleCorners button{pointer-events:auto;padding:9px 20px;border-radius:999px;border:1px solid #e3c89188;
+  background:#101c21aa;color:#f6e5c6;font:700 13px 'Noto Sans KR',sans-serif;letter-spacing:.06em;cursor:pointer;
+  backdrop-filter:blur(4px)}
+.titleCorners button:active{transform:scale(.96)}
+#titleScreen.menuOpen .titleCorners{display:none}
+.titleVer{position:absolute;top:16px;right:22px;z-index:3;color:#f6e5c6cc;
+  font:700 12px Montserrat,sans-serif;letter-spacing:.14em;text-shadow:0 1px 6px #000}
+#titleScreen .titleFooter{bottom:58px!important;justify-content:center!important;gap:26px}
+@media(max-height:480px){
+  #titleScreen #launchGate{bottom:13%;padding:11px 42px}
+  .titleCorners{bottom:10px;padding:0 14px}
+  #titleScreen .titleFooter{display:none!important}
+}
+/* 메뉴 버튼도 알약형으로, NEW GAME만 주인공 */
+#titleScreen .titleNav button{clip-path:none!important;border-radius:999px!important;
+  background:#fffaf2e6!important;color:#29473f!important;border:1px solid #d8c08a!important;
+  box-shadow:0 4px 16px #0005}
+#titleScreen .titleNav #newGame{background:linear-gradient(180deg,#b84a50,#93333c)!important;
+  color:#fffaf2!important;border-color:#e9c98e!important;font-size:19px!important;padding:16px!important}
+#titleScreen .titleNav button:hover:not(:disabled){transform:translateY(-2px)}
+#titleScreen .titleNav button:disabled{opacity:.45}
+</style>
+<script>
+(function(){
+'use strict';
+try {
+  var gate = document.getElementById('launchGate');
+  if (gate) {
+    var syncGateText = function(){
+      gate.textContent = gate.disabled ? 'LOADING' : 'TAP TO START';
+    };
+    syncGateText();
+    new MutationObserver(syncGateText).observe(gate, {attributes:true, attributeFilter:['disabled']});
+  }
+
+  var ver = document.createElement('div');
+  ver.className = 'titleVer';
+  ver.textContent = 'ver 1.0.0';
+  title.appendChild(ver);
+
+  var corners = document.createElement('div');
+  corners.className = 'titleCorners';
+  var left = document.createElement('button');
+  left.textContent = '기록 보관소';
+  left.onclick = function(e){ e.stopPropagation(); if ($('titleGallery')) $('titleGallery').click(); };
+  var right = document.createElement('button');
+  right.textContent = '환경 설정';
+  right.onclick = function(e){ e.stopPropagation(); if ($('settingsGame')) $('settingsGame').click(); };
+  corners.appendChild(left);
+  corners.appendChild(right);
+  title.appendChild(corners);
+} catch(e){ if (window.console) console.warn('patch v9:', e); }
 })();
 </script>
 </html>
