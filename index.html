@@ -2180,3 +2180,12 @@ const morning=S.findIndex(a=>a.text.includes('12월 25일 오전 8시 20분'));c
 </style>
 
 <script>document.documentElement.lang="ko";try{localStorage.removeItem("xmasLanguage")}catch(e){}</script>
+
+<style id="mobile-chat-selection-fix">
+#stage .endingChat, #stage .endingChat *, #stage #bossChat, #stage #bossChat *, #stage #phoneBody, #stage #phoneBody *, #stage #dialog, #stage #dialog * {
+  -webkit-user-select:none!important; user-select:none!important;
+  -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent!important;
+}
+#stage .endingChat, #stage #bossChat {touch-action:manipulation;}
+#stage .endingChat .chatFeed, #stage #bossChat .chatBody {touch-action:pan-y;}
+</style>
