@@ -894,4 +894,444 @@ try {
 } catch(e){ if (window.console) console.warn('patch v9:', e); }
 })();
 </script>
+
+<!-- ===== Patch v10: thin sprite outline, menu layout, in-game confirm ===== -->
+<style>
+/* 투명 스프라이트 외곽선은 얇게만 남긴다 */
+#patchCast img{filter:
+  drop-shadow(.6px 0 0 rgba(24,34,30,.5)) drop-shadow(-.6px 0 0 rgba(24,34,30,.5))
+  drop-shadow(0 .6px 0 rgba(24,34,30,.5)) drop-shadow(0 -.6px 0 rgba(24,34,30,.5))
+  drop-shadow(0 10px 24px #0009)}
+#sprite{filter:
+  drop-shadow(.4px 0 0 rgba(255,255,255,.7)) drop-shadow(-.4px 0 0 rgba(255,255,255,.7))
+  drop-shadow(0 .4px 0 rgba(255,255,255,.7)) drop-shadow(0 -.4px 0 rgba(255,255,255,.7))}
+/* 메뉴 화면: 한 줄 세로 정렬, 캐릭터는 살짝 물러나게 */
+#titleScreen.menuOpen #patchCast{opacity:.5;filter:blur(1.5px) brightness(.82);transition:opacity .4s ease}
+#titleScreen.menuOpen .titleNav{display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  width:min(74vw,380px)!important;margin:18px auto 0!important;gap:10px!important}
+#titleScreen .titleNav button{padding:13px 20px!important;font-size:16px!important;line-height:1.25}
+#titleScreen .titleNav button small{display:block;margin:3px 0 0;font-size:11.5px;letter-spacing:.04em;opacity:.72}
+#titleScreen #titleBack{align-self:center;width:auto!important;background:none!important;border:0!important;
+  box-shadow:none!important;color:#f6e5c6!important;font-size:13px!important;padding:6px 14px!important}
+@media(max-height:480px){
+  #titleScreen.menuOpen .titleNav{gap:7px!important;margin-top:10px!important}
+  #titleScreen .titleNav button{padding:9px 18px!important;font-size:14.5px!important}
+  #titleScreen .titleNav #newGame{padding:11px 18px!important;font-size:16px!important}
+}
+/* 게임 내 확인창 (네이티브 confirm 대신) */
+#patchConfirm{position:absolute;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  background:#0d1714b8;backdrop-filter:blur(3px)}
+#patchConfirm.on{display:flex}
+.confirmCard{width:min(88vw,400px);background:#fffaf2;color:#263b38;border-radius:8px 26px;
+  border-top:6px solid #a74548;padding:26px 24px 20px;text-align:center;box-shadow:0 18px 55px #000a;
+  animation:chatPop .3s ease both}
+.confirmCard small{letter-spacing:.26em;color:#a74548;font-weight:800;font-size:11px}
+.confirmCard h2{margin:10px 0 8px;font-size:21px;line-height:1.4}
+.confirmCard p{margin:0 0 18px;line-height:1.65;font-size:14px;color:#526e65}
+.confirmBtns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.confirmBtns button{padding:13px;border-radius:999px;border:1px solid #d8c08a;cursor:pointer;
+  font:700 15px 'Noto Sans KR',sans-serif;background:#fff;color:#365b51}
+.confirmBtns #confirmYes{background:linear-gradient(180deg,#b84a50,#93333c);color:#fffaf2;border-color:#e9c98e}
+/* 사슴은 뿔까지 포함이라 몸이 작아 보인다: 타이틀·본편 모두 한 단계 크게 */
+#patchCast img.castR{height:97%;bottom:-7%;max-width:40vw}
+#sprite.deer{height:104%!important;bottom:-7%!important}
+@media(max-width:700px){#patchCast img.castR{height:76%;bottom:2%}}
+@media(max-height:480px){#patchCast img.castR{height:104%}}
+</style>
+<script>
+(function(){
+'use strict';
+
+/* 계속하기 챕터 표시를 버튼 안에서 또렷하게 */
+try {
+  var save = JSON.parse(localStorage.getItem('xmasSaveV3') || 'null');
+  var cont = $('continueGame');
+  if (save && typeof save.i === 'number' && S[save.i] && cont) {
+    cont.innerHTML = 'CONTINUE<small>' + S[save.i].ch + '부터</small>';
+  }
+} catch(e){}
+
+/* 뉴게임 확인창: 화면 회전 없이 게임 안에서 묻는다 */
+try {
+  var confirmEl = document.createElement('div');
+  confirmEl.id = 'patchConfirm';
+  confirmEl.innerHTML =
+    '<div class="confirmCard"><small>SAJANG COMPANY</small>' +
+    '<h2>처음부터 시작할까요?</h2>' +
+    '<p>기존 진행 기록은 덮어써집니다.<br>해금한 CG는 그대로 남아요.</p>' +
+    '<div class="confirmBtns"><button id="confirmNo">취소</button>' +
+    '<button id="confirmYes">처음부터</button></div></div>';
+  $('stage').appendChild(confirmEl);
+
+  document.addEventListener('click', function(e){
+    var btn = e.target && e.target.closest ? e.target.closest('#newGame') : null;
+    if (!btn || btn.disabled) return;
+    if (!localStorage.getItem('xmasSaveV3')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    confirmEl.classList.add('on');
+  }, true);
+
+  confirmEl.querySelector('#confirmNo').onclick = function(){
+    confirmEl.classList.remove('on');
+  };
+  confirmEl.querySelector('#confirmYes').onclick = function(){
+    confirmEl.classList.remove('on');
+    try {
+      if (window.matchMedia && matchMedia('(pointer:coarse)').matches) enterGameScreen();
+    } catch(e){}
+    start(false);
+  };
+} catch(e){ if (window.console) console.warn('patch v10 confirm:', e); }
+
+})();
+</script>
+
+<!-- ===== Patch v11: living title (SD duo + slow zoom) ===== -->
+<style>
+#titleArt{animation:titleZoom 22s ease-in-out infinite alternate}
+@keyframes titleZoom{from{transform:scale(1)}to{transform:scale(1.07)}}
+#patchCast img.castL{animation:castRiseL 1.1s .25s ease both,castBreathe 4.6s 1.5s ease-in-out infinite alternate}
+#patchCast img.castR{animation:castRiseR 1.1s .45s ease both,castBreathe 5.2s 1.7s ease-in-out infinite alternate}
+@keyframes castBreathe{from{transform:translateY(0)}to{transform:translateY(-7px)}}
+#sdStage{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
+.sdActorWrap{position:absolute;bottom:56px;width:clamp(110px,24dvh,190px);text-align:center}
+.sdActorWrap.sdLeft{left:15%}
+.sdActorWrap.sdRight{right:15%}
+.sdActorWrap img{width:100%;height:auto;object-fit:contain;
+  filter:drop-shadow(.6px 0 0 rgba(24,34,30,.45)) drop-shadow(-.6px 0 0 rgba(24,34,30,.45))
+         drop-shadow(0 .6px 0 rgba(24,34,30,.45)) drop-shadow(0 8px 16px #0008);
+  animation:sdBob 1.15s ease-in-out infinite alternate}
+.sdRight img{animation-delay:.55s}
+@keyframes sdBob{from{transform:translateY(0) rotate(-1.2deg)}to{transform:translateY(-9px) rotate(1.2deg)}}
+.sdBubble{display:inline-block;position:relative;margin-bottom:6px;padding:7px 13px;border-radius:14px;
+  background:#fffaf2f2;color:#263b38;font:700 clamp(11px,2dvh,14px) 'Noto Sans KR',sans-serif;
+  box-shadow:0 4px 14px #0006;white-space:nowrap;opacity:0;transform:translateY(6px) scale(.92);
+  transition:opacity .3s ease,transform .3s ease}
+.sdBubble:after{content:'';position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);
+  border:7px solid transparent;border-top-color:#fffaf2f2;border-bottom:0}
+.sdBubble.on{opacity:1;transform:none}
+#titleScreen.menuOpen #sdStage{opacity:.25;transition:opacity .4s ease}
+@media(max-width:700px){
+  .sdActorWrap{bottom:74px;width:clamp(84px,20dvh,130px)}
+  .sdActorWrap.sdLeft{left:4%}
+  .sdActorWrap.sdRight{right:4%}
+}
+@media(max-height:480px){
+  .sdActorWrap{bottom:44px;width:clamp(84px,26dvh,140px)}
+}
+</style>
+<script>
+(function(){
+'use strict';
+try {
+  var stage = document.createElement('div');
+  stage.id = 'sdStage';
+  stage.innerHTML =
+    '<div class="sdActorWrap sdLeft"><div class="sdBubble" id="sdBubbleL"></div><img id="sdImgL" alt=""></div>' +
+    '<div class="sdActorWrap sdRight"><div class="sdBubble" id="sdBubbleR"></div><img id="sdImgR" alt=""></div>';
+  title.appendChild(stage);
+
+  var sdSrc = {};
+  function loadSD(key, imgId){
+    if (!url(key)) return;
+    prepareSprite(url(key)).then(function(src){
+      sdSrc[key] = src;
+      var img = document.getElementById(imgId);
+      if (img && !img.src) img.src = src;
+    }).catch(function(){});
+  }
+  function loadAll(){
+    loadSD('SD23', 'sdImgL'); /* 나무꾼 기념품 쇼핑 */
+    loadSD('SD10', 'sdImgR'); /* 사슴 조사 기본 */
+    loadSD('SD22', null);     /* 사슴 한숨 */
+  }
+  Promise.resolve(ready).then(loadAll).catch(function(){});
+  setTimeout(loadAll, 3500);
+
+  var lines = [
+    ['L', '이쁜이~ 오늘 시간 되나?', null],
+    ['R', '어렵습니다.', 'SD10'],
+    ['L', '두 사람 몫으로 준비했는데~', null],
+    ['R', '…', 'SD22'],
+    ['L', '메리 크리스마스!', null],
+    ['R', '늦지 않았습니다.', 'SD10']
+  ];
+  var idx = 0;
+  function tick(){
+    if (title.hidden) return;
+    var line = lines[idx % lines.length];
+    idx++;
+    var bubbleL = document.getElementById('sdBubbleL');
+    var bubbleR = document.getElementById('sdBubbleR');
+    if (!bubbleL || !bubbleR) return;
+    bubbleL.classList.remove('on');
+    bubbleR.classList.remove('on');
+    var bubble = line[0] === 'L' ? bubbleL : bubbleR;
+    bubble.textContent = line[1];
+    if (line[0] === 'R' && line[2] && sdSrc[line[2]]) {
+      var imgR = document.getElementById('sdImgR');
+      if (imgR) imgR.src = sdSrc[line[2]];
+    }
+    setTimeout(function(){ bubble.classList.add('on'); }, 60);
+  }
+  setTimeout(tick, 1400);
+  setInterval(tick, 3300);
+} catch(e){ if (window.console) console.warn('patch v11:', e); }
+})();
+</script>
+
+<!-- ===== Patch v15: HQ loading first, NUSHIYA revealed at Japan transition ===== -->
+<style>
+#patchLoading{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;
+  color:#f6e5c6;text-align:center;padding:20px 18px 18px;transition:opacity .7s ease;cursor:pointer;
+  background:radial-gradient(ellipse at 50% 26%,#2c2f33 0%,#14161a 58%,#090a0c 100%)}
+#patchLoading.jp{background:radial-gradient(ellipse at 50% 26%,#1f3d36 0%,#12251f 58%,#08120f 100%)}
+#patchLoading.done{opacity:0;pointer-events:none}
+.loadHead{letter-spacing:.4em;text-indent:.4em;font:800 11px Montserrat,sans-serif;color:#c9ccd4}
+#patchLoading.jp .loadHead{color:#d8b978}
+.loadBranch{margin-top:6px;font:700 clamp(24px,4.6vw,38px) 'Noto Serif KR',serif;color:#fffaf2;letter-spacing:.14em}
+.loadBranch small{display:block;margin-top:2px;font:700 11px Montserrat,sans-serif;letter-spacing:.34em;color:#c9ccd4}
+#patchLoading.jp .loadBranch small{color:#d8b978}
+.loadCast{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:clamp(6px,3vw,34px);
+  padding:10px 0 4px;min-height:0}
+.loadActor{position:relative;height:min(38dvh,300px);aspect-ratio:.82;display:flex;align-items:flex-end;justify-content:center;
+  opacity:.55;filter:saturate(.65);transition:opacity .3s ease,filter .3s ease}
+.loadActor.speaking{opacity:1;filter:none}
+.loadActor img{height:100%;max-width:100%;object-fit:contain;
+  filter:drop-shadow(.6px 0 0 rgba(0,0,0,.5)) drop-shadow(0 10px 20px #000a)}
+.loadActor.speaking img{animation:sdBob 1.05s ease-in-out infinite alternate}
+.loadActor.masked:after{content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,#050807 0%,#050807f2 34%,#05080788 52%,transparent 68%)}
+.loadSilhouette{height:82%;aspect-ratio:.72;border-radius:46% 46% 18px 18px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#23262b,#101216);border:1px solid #ffffff2a;color:#f6e5c6;
+  font:800 clamp(34px,7dvh,58px) Montserrat,sans-serif;box-shadow:0 14px 34px #000a}
+.loadDialogue{width:min(92vw,680px);background:#fffaf2f4;color:#263b38;border-radius:8px 24px;
+  padding:16px 20px 13px;text-align:left;box-shadow:0 16px 44px #000a;position:relative}
+.loadName{display:inline-block;margin-bottom:6px;padding:3px 12px;border-radius:999px;color:#fff;
+  font:800 12px 'Noto Sans KR',sans-serif;letter-spacing:.08em;background:#365b51}
+.loadLine{font:600 clamp(15px,2.6dvh,19px)/1.55 'Noto Sans KR',sans-serif;min-height:1.55em}
+.loadTrans{margin-top:4px;font-size:13px;color:#263b38;opacity:.5;font-weight:600}
+.loadTap{position:absolute;right:16px;bottom:10px;color:#a74548;font-size:13px;animation:tapBlink 1.1s ease-in-out infinite}
+@keyframes tapBlink{0%,100%{opacity:.25}50%{opacity:1}}
+.loadFoot{width:min(92vw,680px);margin-top:14px}
+.loadMeta{display:flex;justify-content:space-between;font:700 11px Montserrat,sans-serif;
+  letter-spacing:.22em;color:#c9ccd4;margin-bottom:7px}
+#patchLoading.jp .loadMeta{color:#d8b978}
+.loadBar{height:8px;border-radius:999px;background:#ffffff22;overflow:hidden;border:1px solid #ffffff33}
+#patchLoading.jp .loadBar{border-color:#d8b97866}
+.loadBar i{display:block;height:100%;width:8%;border-radius:999px;
+  background:linear-gradient(90deg,#9aa0ab,#e8eaf0);transition:width .35s ease}
+#patchLoading.jp .loadBar i{background:linear-gradient(90deg,#a74548,#e9c98e)}
+.loadSkip{position:absolute;top:16px;right:16px;padding:8px 16px;border-radius:999px;cursor:pointer;
+  border:1px solid #ffffff44;background:#00000055;color:#f6e5c6;font:700 12px 'Noto Sans KR',sans-serif}
+@media(max-height:480px){
+  .loadActor{height:34dvh}
+  .loadDialogue{padding:11px 16px 9px}
+  .loadBranch{font-size:22px}
+}
+</style>
+<script>
+(function(){
+'use strict';
+try {
+  var META = {
+    '보스':   {sd:null,   label:'보스', color:'#23262b'},
+    '사장':   {sd:null,   label:'사장', color:'#8e333d'},
+    '산신령': {sd:null,   label:'산신령', color:'#6b7a72'},
+    '나무꾼': {sd:'SD23', label:'나무꾼', color:'#3f6b4f'},
+    '사슴':   {sd:'SD10', label:'사슴', color:'#7a5a3d'},
+    '범이':   {sd:'SD08', label:'범이', color:'#b06a2c'},
+    '선남':   {sd:'SD13', label:'선남', color:'#8a6d3b'},
+    '사냥꾼': {sd:'SD12', label:'사냥꾼', color:'#4a5560'},
+    '구미호': {sd:'SD24', label:'지배인', color:'#245B59', jp:1},
+    '오니':   {sd:'SD25', label:'요리장', color:'#A74C30', jp:1},
+    '텐구':   {sd:'SD26', label:'객실 관리 책임자', color:'#713337', jp:1},
+    '설녀':   {sd:'SD27', label:'온천 관리 책임자', color:'#5f8fa8', jp:1},
+    '네코마타':{sd:'SD28', label:'프런트 담당', color:'#9255A0', jp:1},
+    '타누키': {sd:'SD29', label:'매점 담당', color:'#94734E', jp:1}
+  };
+
+  /* 처음 로딩: 본사 일상만. 일본 지사는 아직 비밀. */
+  var HQ_STORIES = [
+    [['나무꾼','이쁜아, 일본 출장 갈 일 없어?'],['사슴','없습니다.'],['나무꾼','만들면 되잖아.'],['사슴','업무를 임의로 생성하지 마십시오.']],
+    [['범이','크리스마스에도 청소야?'],['나무꾼','로비가 깨끗해야 손님이 오지~'],['선남','손님은 무슨, 우리끼리잖아.'],['나무꾼','그래서 더 깨끗해야지.']],
+    [['사슴','결재 서류입니다.'],['나무꾼','이쁜이가 직접 가져왔어?'],['사슴','확인 부탁드립니다.'],['나무꾼','사인하면 밥 먹어줄 거야?'],['사슴','…검토하겠습니다.']],
+    [['보스','사장아, 트리 누가 꾸몄어?'],['사장','범이.'],['보스','오너먼트 거꾸로 달렸는데?'],['사장','그것도 범이.']],
+    [['선남','크리스마스에 근무라니, 우리도 참.'],['사냥꾼','조용해서 좋다.'],['선남','너는 맨날 조용한 게 좋대.'],['사냥꾼','그래.']],
+    [['산신령','네놈은 크리스마스에도 그 옷이냐?'],['범이','정장이 제일 편해요.'],['산신령','편한 게 아니라 벗을 생각이 없는 게지.']]
+  ];
+
+  /* 일본 전환 로딩: 여기서 누시야가 밝혀진다. */
+  var JP_STORIES = [
+    [['네코마타','韓国ではサジャンカンパニーって呼ぶんですにゃん？','한국에서는 사장컴퍼니라고 부른다면서요냥?'],['구미호','ええ。こちらでは主屋（ぬしや）と申します。','그렇지요. 이곳에서는 누시야라고 부릅니다.'],['네코마타','ところで、ご主人様はどちらにいらっしゃるんですにゃん？','그런데 저희 주인님은 어디 계세요냥?'],['구미호','さて。どちらでしょうね。','글쎄요. 어디 계실까요.']],
+    [['보스','사장아.'],['사장','왜.'],['보스','우리 일본 지사도 있었어?'],['사장','네가 승인했잖아.'],['보스','내가?'],['사장','결재 서류 좀 읽어.']],
+    [['타누키','本社の社員様には、特別割引をご用意しております。','본사 직원분께는 특별 할인을 제공해 드립니다.'],['오니','いくらだ？','얼마나?'],['타누키','1パーセントでございます。','1퍼센트입니다.'],['오니','だったら、やるな。','그냥 주지 마라.']],
+    [['네코마타','雪女さんは、どうして温泉に入らないんですにゃん？','설녀 씨는 왜 온천에 안 들어가세요냥?'],['설녀','熱いです。','뜨겁습니다.'],['네코마타','温泉ですにゃん！','온천이니까요냥!'],['설녀','知っています。','알고 있습니다.']],
+    [['범이','거기는 출근할 때 정장 안 입어?'],['오니','厨房でスーツを着るわけねえだろ。','주방에서 정장을 왜 입냐?'],['범이','우와, 좋겠다.'],['산신령','네놈은 옷이 문제가 아닐 터인데.']],
+    [['네코마타','お二人でしたら、お部屋は一つでご用意しましょうか、にゃん？','두 분이시면 객실 하나로 준비해 드릴까요냥?'],['텐구','必ずお客様のご意向を確認してください。','반드시 손님의 의사를 확인하십시오.'],['네코마타','つまらないですにゃん。','재미없으셔라냥.'],['텐구','仕事は面白さでするものではありません。','업무는 재미로 하는 것이 아닙니다.']],
+    [['구미호','本社のお客様のために、韓国語教育を実施いたします。','본사 손님을 위해 한국어 교육을 실시하겠습니다.'],['오니','밥 먹어. 더 먹어. 다 먹어.'],['구미호','お見事でございます。','훌륭하시군요.'],['오니','終わったな？','끝났지?']],
+    [['사냥꾼','일본 쪽 출입 기록 좀 보내 줘.'],['텐구','すでに送付済みです。','이미 전달했습니다.'],['사냥꾼','빠르네.'],['텐구','本社でも、その程度は守っていただきたいものです。','본사에서도 그 정도는 지켜 주셨으면 합니다.']],
+    [['나무꾼','이거 두 개 사면 하나 공짜야?'],['타누키','二つ分お支払いいただければ、二つお渡しいたします。','두 개 값을 내시면 두 개를 드립니다.'],['나무꾼','장사 잘하네, 너.'],['타누키','ありがとうございます。','감사합니다.']],
+    [['산신령','온천의 물은 얼마나 자주 갈아 주느냐?'],['설녀','毎日管理しています。','매일 관리합니다.'],['산신령','객실 침구는?'],['텐구','毎日交換しています。','매일 교체합니다.'],['산신령','흠. 제법이구나.']],
+    [['네코마타','支配人様は、この旅館の主人ではないんですにゃん？','지배인님은 이 료칸의 주인이 아니시잖아요냥?'],['구미호','もちろんでございます。','물론이지요.'],['네코마타','では、本当のご主人様はにゃん？','그럼 진짜 주인님은요냥?'],['구미호','勤務時間に、余計な質問が多いようですね。','근무 시간에 쓸데없는 질문이 많으시군요.'],['네코마타','はーいにゃん。','네에~냥']],
+    [['나무꾼','予約、二人。部屋、ひとつ。','예약, 두 명. 방, 하나.'],['구미호','韓国語でお話しいただいて大丈夫でございます。','한국어로 말씀하셔도 됩니다.'],['나무꾼','아, 맞다.'],['구미호','前回もそうでしたね。','지난번에도 그러셨습니다.']],
+    [['텐구','最後のお部屋まで確認いたしました。','마지막 객실까지 확인했습니다.'],['설녀','温泉も閉めました。','온천도 마감했습니다.'],['구미호','お疲れさまでした。では、本来の業務を始めましょうか。','수고하셨습니다. 이제 본래의 업무를 시작하지요.']],
+    [['네코마타','今日は韓国の本社もクリスマスなんですにゃん？','오늘은 한국 본사도 크리스마스라면서요냥?'],['오니','ここもクリスマスだ。','여기도 크리스마스다.'],['타누키','特別な記念品もご用意しております。','특별 기념품도 준비했습니다.'],['텐구','本日も通常勤務です。','오늘도 정상 근무입니다.'],['네코마타','あああ……にゃん。','아아아……냥']]
+  ];
+
+  function showLoading(theme, lines, preloadKeys, onDone){
+    var speakers = [];
+    lines.forEach(function(l){ if (speakers.indexOf(l[0]) < 0) speakers.push(l[0]); });
+
+    var el = document.createElement('div');
+    el.id = 'patchLoading';
+    if (theme === 'jp') el.className = 'jp';
+    el.innerHTML =
+      '<button class="loadSkip">건너뛰기</button>' +
+      '<div class="loadHead">SAJANG COMPANY</div>' +
+      '<div class="loadBranch">' + (theme === 'jp' ? '主屋 누시야<small>NUSHIYA · 日本支社</small>' : '사장컴퍼니<small>HEADQUARTERS · 本社</small>') + '</div>' +
+      '<div class="loadCast"></div>' +
+      '<div class="loadDialogue"><span class="loadName"></span>' +
+      '<div class="loadLine"></div><div class="loadTrans"></div>' +
+      '<div class="loadTap">▼</div></div>' +
+      '<div class="loadFoot"><div class="loadMeta"><span>' +
+      (theme === 'jp' ? 'NOW LOADING · 日本支社' : 'NOW LOADING · 本社') +
+      '</span><span class="loadPct">0%</span></div>' +
+      '<div class="loadBar"><i></i></div></div>';
+    document.body.appendChild(el);
+
+    var castEl = el.querySelector('.loadCast');
+    var actorEls = {};
+    speakers.forEach(function(name){
+      var meta = META[name];
+      var wrap = document.createElement('div');
+      wrap.className = 'loadActor' + (meta.jp ? ' masked' : '');
+      if (meta.sd) {
+        var img = document.createElement('img');
+        img.alt = '';
+        wrap.appendChild(img);
+        if (url(meta.sd)) {
+          prepareSprite(url(meta.sd)).then(function(src){ img.src = src; }).catch(function(){});
+        }
+      } else {
+        var sil = document.createElement('div');
+        sil.className = 'loadSilhouette';
+        sil.textContent = '?';
+        wrap.appendChild(sil);
+      }
+      castEl.appendChild(wrap);
+      actorEls[name] = wrap;
+    });
+
+    var lineIdx = -1, loaded = false, finished = false, autoTimer = null, storyDone = false;
+    function finish(){
+      if (finished) return;
+      finished = true;
+      clearTimeout(autoTimer);
+      el.classList.add('done');
+      setTimeout(function(){ if (el.parentNode) el.parentNode.removeChild(el); }, 800);
+      if (onDone) onDone();
+    }
+    function showLine(){
+      lineIdx++;
+      if (lineIdx >= lines.length) {
+        storyDone = true;
+        if (loaded) finish();
+        else {
+          el.querySelector('.loadName').textContent = theme === 'jp' ? '누시야' : '사장컴퍼니';
+          el.querySelector('.loadLine').textContent = '로비 문을 여는 중입니다…';
+          el.querySelector('.loadTrans').textContent = '';
+          speakers.forEach(function(n){ actorEls[n].classList.remove('speaking'); });
+        }
+        return;
+      }
+      var line = lines[lineIdx], meta = META[line[0]];
+      var nameEl = el.querySelector('.loadName');
+      nameEl.textContent = meta.label;
+      nameEl.style.background = meta.color;
+      el.querySelector('.loadLine').textContent = line[1];
+      el.querySelector('.loadTrans').textContent = line[2] || '';
+      speakers.forEach(function(n){
+        actorEls[n].classList.toggle('speaking', n === line[0]);
+      });
+      clearTimeout(autoTimer);
+      autoTimer = setTimeout(showLine, 2600);
+    }
+    el.addEventListener('click', function(){
+      if (finished) return;
+      if (storyDone) { if (loaded) finish(); return; }
+      showLine();
+    });
+    el.querySelector('.loadSkip').addEventListener('click', function(e){
+      e.stopPropagation();
+      lineIdx = lines.length - 1;
+      showLine();
+    });
+    setTimeout(function(){ loaded = true; if (storyDone) finish(); }, 12000);
+
+    showLine();
+    var seen = {}, list = [];
+    preloadKeys.forEach(function(k){
+      var u = url(k);
+      if (u && !seen[u]) { seen[u] = 1; list.push(u); }
+    });
+    if (!list.length) { loaded = true; if (storyDone) finish(); return; }
+    var done = 0;
+    list.forEach(function(u){
+      var img = new Image();
+      img.onload = img.onerror = function(){
+        done++;
+        var pct = Math.round(done / list.length * 100);
+        el.querySelector('.loadBar i').style.width = Math.max(8, pct) + '%';
+        el.querySelector('.loadPct').textContent = pct + '%';
+        if (done >= list.length) { loaded = true; if (storyDone) finish(); }
+      };
+      img.src = u;
+    });
+  }
+
+  function sceneKeys(from, count){
+    var keys = [];
+    try {
+      S.slice(from, from + count).forEach(function(x){
+        if (x.bg) keys.push(x.bg);
+        if (x.cg) keys.push(x.cg);
+      });
+    } catch(e){}
+    return keys;
+  }
+
+  /* 처음 로딩: 본사 스토리 */
+  Promise.resolve(ready).then(function(){
+    var story = HQ_STORIES[Math.floor(Math.random() * HQ_STORIES.length)];
+    showLoading('hq', story, [10, 'ST71-A', 'ST72-A', 'SD23', 'SD10', 'SD22'].concat(sceneKeys(0, 16)), null);
+  }).catch(function(){});
+
+  /* 일본 전환: 07장 진입 시 누시야 로딩 */
+  var prevChapter = 0, japanShown = false;
+  var origRender = render;
+  render = function(){
+    var ch = 0;
+    try {
+      var m = S[i] && S[i].ch && S[i].ch.match(/^(\d+)/);
+      if (m) ch = parseInt(m[1], 10);
+    } catch(e){}
+    if (ch === 7 && prevChapter < 7 && prevChapter > 0 && !japanShown) {
+      japanShown = true;
+      prevChapter = ch;
+      var first = !localStorage.getItem('patchNushiyaRevealed');
+      try { localStorage.setItem('patchNushiyaRevealed', '1'); } catch(e){}
+      var story = first ? JP_STORIES[0]
+        : JP_STORIES[Math.floor(Math.random() * JP_STORIES.length)];
+      showLoading('jp', story, sceneKeys(i, 18), function(){ origRender(); });
+      return;
+    }
+    if (ch) prevChapter = ch;
+    origRender();
+  };
+} catch(e){ if (window.console) console.warn('patch v15:', e); }
+})();
+</script>
 </html>
