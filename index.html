@@ -2189,3 +2189,16 @@ const morning=S.findIndex(a=>a.text.includes('12월 25일 오전 8시 20분'));c
 #stage .endingChat, #stage #bossChat {touch-action:manipulation;}
 #stage .endingChat .chatFeed, #stage #bossChat .chatBody {touch-action:pan-y;}
 </style>
+
+<style id="global-mobile-selection-fix">
+html, body, body * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-tap-highlight-color: transparent !important;
+}
+input:not([type]), input[type="text"], input[type="password"], input[type="search"], input[type="number"], textarea, [contenteditable="true"] {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+}
+</style>
